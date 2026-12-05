@@ -52,3 +52,7 @@ type ExtensionNotifications struct {
 type ExtensionNotificationsRequest struct {
 	Notifications []ExtensionNotifications `json:"notifications"`
 }
+
+type ImportantTypesRequest struct {
+	ImportantTypes []string `json:"important_types"`
+}

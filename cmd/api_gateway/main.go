@@ -129,6 +129,7 @@ func main() {
 	blockUseCase := usecase.NewBlock(blockRepo)
 	log.Info("UseCase initialized")
 	userHandler := delivery.NewUserHandler(userUseCase, settingsUseCase, fileserverClient, notificationUseCase, cfg)
+	userExtensionHandler := delivery.NewUserExtensionHandler(userUseCase, settingsUseCase, notificationUseCase, cfg)
 	digestHandler := delivery.NewDigestHandler(digestUseCase, blockUseCase)
 	digestExtensionHandler := delivery.NewDigestExtensionHandler(digestUseCase, blockUseCase, cfg)
 	adminHandler := delivery.NewAdminHandler(generatorClient, userUseCase, notificationUseCase)
@@ -172,6 +173,9 @@ func main() {
 	extMux := http.NewServeMux()
 	extMux.HandleFunc("GET /api/ext/digest", digestExtensionHandler.Get)
 	extMux.HandleFunc("POST /api/ext/receive", notificationExtensionHandler.Receive)
+	extMux.HandleFunc("GET /api/ext/settings", userExtensionHandler.GetImportant)
+	extMux.HandleFunc("POST /api/ext/settings", userExtensionHandler.UpdateImportant)
+	extMux.HandleFunc("GET /api/ext/notification_types", notificationsHandler.GetAllTypes)
 	extHandler := middleware.CORSMiddleware(extMux, cfg)
 
 	rootMux := http.NewServeMux()

@@ -223,3 +223,86 @@ func (obj *UserHandler) GetAllowedIds(w http.ResponseWriter, r *http.Request) {
 	response := NewAllowedUserIdsResponse(requestId, users, settings)
 	web_helpers.WriteResponseJSON(w, response.Code, response)
 }
+
+type UserExtensionHandler struct {
+	cfg                 *config.Config
+	userUsecase         usecase.UserUseCase
+	settingsUsecase     usecase.SettingsUseCase
+	notificationUsecase usecase.NotificationUseCase
+}
+
+func NewUserExtensionHandler(userUseCase usecase.UserUseCase, settingsUseCase usecase.SettingsUseCase, notifUsecase usecase.NotificationUseCase, cfg *config.Config) *UserExtensionHandler {
+	return &UserExtensionHandler{
+		cfg:                 cfg,
+		userUsecase:         userUseCase,
+		settingsUsecase:     settingsUseCase,
+		notificationUsecase: notifUsecase,
+	}
+}
+
+func (obj *UserExtensionHandler) GetImportant(w http.ResponseWriter, r *http.Request) {
+	log := logger.GetLoggerWithRequestId(r.Context())
+	log.Info("Get important types by user request")
+	user := domain.User{
+		Id: obj.cfg.Api.ExtensionUserId,
+	}
+	requestId := context_helper.GetRequestIdFromContext(r.Context())
+	settings, err := obj.settingsUsecase.GetByUser(r.Context(), user)
+	if err != nil {
+		response := web_helpers.NewServerErrorResponse(requestId)
+		web_helpers.WriteResponseJSON(w, response.Code, response)
+		return
+	}
+	response := NewImportantTypesResponse(requestId, settings.Important)
+	web_helpers.WriteResponseJSON(w, response.Code, response)
+}
+
+func (obj *UserExtensionHandler) UpdateImportant(w http.ResponseWriter, r *http.Request) {
+	log := logger.GetLoggerWithRequestId(r.Context())
+	log.Info("Update important types by user request")
+	user := domain.User{
+		Id: obj.cfg.Api.ExtensionUserId,
+	}
+	requestId := context_helper.GetRequestIdFromContext(r.Context())
+	var request ImportantTypesRequest
+	err := json.NewDecoder(r.Body).Decode(&request)
+	defer func() {
+		err = r.Body.Close()
+		if err != nil {
+			log.Error("failed to close request body", zap.Error(err))
+		}
+	}()
+	if err != nil {
+		log.Error("failed to decode request", zap.Error(err))
+		response := web_helpers.NewServerErrorResponse(requestId)
+		web_helpers.WriteResponseJSON(w, response.Code, response)
+		return
+	}
+	settings, err := obj.settingsUsecase.GetByUser(r.Context(), user)
+	if err != nil {
+		response := web_helpers.NewServerErrorResponse(requestId)
+		web_helpers.WriteResponseJSON(w, response.Code, response)
+		return
+	}
+	allowedTypes, err := obj.notificationUsecase.GetAllTypes(r.Context())
+	if err != nil {
+		response := web_helpers.NewServerErrorResponse(requestId)
+		web_helpers.WriteResponseJSON(w, response.Code, response)
+		return
+	}
+	validationErrors := validators.ValidateUpdateImportantTypes(request.ImportantTypes, allowedTypes)
+	if len(validationErrors) > 0 {
+		response := web_helpers.NewValidationErrorResponse(requestId, validationErrors)
+		web_helpers.WriteResponseJSON(w, response.Code, response)
+		return
+	}
+	settings.Important = request.ImportantTypes
+	err = obj.settingsUsecase.Update(r.Context(), settings)
+	if err != nil {
+		response := web_helpers.NewServerErrorResponse(requestId)
+		web_helpers.WriteResponseJSON(w, response.Code, response)
+		return
+	}
+	response := web_helpers.NewOkResponse()
+	web_helpers.WriteResponseJSON(w, response.Code, response)
+}

@@ -287,3 +287,15 @@ func NewEnable2FAResponse(requestId string, backupCodes []string) Enable2FARespo
 		BackupCodes:  backupCodes,
 	}
 }
+
+type ImportantTypesResponse struct {
+	web_helpers.UuidResponse
+	ImportantTypes []string `json:"important_types"`
+}
+
+func NewImportantTypesResponse(requestId string, importantTypes []string) ImportantTypesResponse {
+	return ImportantTypesResponse{
+		UuidResponse:   web_helpers.NewUuidResponse(http.StatusOK, "Ok", requestId),
+		ImportantTypes: importantTypes,
+	}
+}

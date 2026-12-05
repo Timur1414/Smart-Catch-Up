@@ -22,3 +22,12 @@ func ValidateUpdateProfile(email, firstName, lastName string, importantTypes []s
 	}
 	return errors
 }
+
+func ValidateUpdateImportantTypes(importantTypes []string, allowedTypes []string) []web_helpers.ValidationError {
+	errors := make([]web_helpers.ValidationError, 0)
+	err := validateAllContains(importantTypes, allowedTypes)
+	if err != nil {
+		errors = append(errors, web_helpers.ValidationError{Field: "important_types", Message: err.Error()})
+	}
+	return errors
+}
