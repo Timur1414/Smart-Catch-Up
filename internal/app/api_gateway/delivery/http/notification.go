@@ -3,6 +3,7 @@ package http
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	generatorpb "github.com/Timur1414/Smart-Catch-Up/api/proto/generator"
 	"github.com/Timur1414/Smart-Catch-Up/internal/app/api_gateway/config"
@@ -97,10 +98,12 @@ func (obj *NotificationExtensionHandler) Receive(w http.ResponseWriter, r *http.
 		return
 	}
 	for _, notification := range request.Notifications {
+		payload := strings.ReplaceAll(notification.Payload, "Отправить сообщение", "")
 		generatorResponse, err := obj.generatorServer.Generate1(r.Context(), &generatorpb.Generate1Request{
 			NotificationType: "no_type",
-			Text:             notification.Payload,
+			Text:             payload,
 			UserId:           int64(userId),
+			// ToDo add optional author field
 		})
 		if err != nil || !generatorResponse.GetStatus() {
 			response := web_helpers.NewServerErrorResponse(requestId)
